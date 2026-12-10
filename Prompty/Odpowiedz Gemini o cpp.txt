@@ -1,0 +1,41 @@
+1. Zasada działania algorytmu całkowania numerycznego
+Program wyznacza przybliżoną wartość liczby $\pi$ poprzez numeryczne obliczenie całki oznaczonej z funkcji $f(x) = \frac{4}{1 + x^2}$ na przedziale $[0, 1]$. Z analitycznego punktu widzenia wartość tej całki wynosi dokładnie $\pi$:
+$$\int_{0}^{1} \frac{4}{1 + x^2}\,dx = \Big[ 4 \cdot \arctan(x) \Big]_{0}^{1} = 4 \cdot \left(\frac{\pi}{4} - 0\right) = \pi$$
+Do przybliżenia pola pod wykresem funkcji zastosowano metodę prostokątów z punktem środkowym (midpoint rule):
+Przedział całkowania $[0, 1]$ dzielony jest na $N$ (num_steps) równych podprzedziałów o szerokości $\Delta x = \frac{1}{N}$ (step).
+Dla każdego $i$-tego podprzedziału ($i \in \{0, 1, \dots, N-1\}$) wyznaczana jest współrzędna jego środka:
+$$x_i = (i + 0.5) \cdot \Delta x$$
+Obliczana jest wartość funkcji w punkcie środkowym $f(x_i) = \frac{4}{1 + x_i^2}$, która stanowi wysokość pojedynczego prostokąta.
+Przybliżona wartość całki to suma pól wszystkich prostokątów:
+$$\pi \approx \sum_{i=0}^{N-1} f(x_i) \cdot \Delta x = \Delta x \sum_{i=0}^{N-1} \frac{4}{1 + x_i^2}$$
+Wyciągnięcie stałej szerokości kroku $\Delta x$ przed znak sumy pozwala ograniczyć liczbę operacji mnożenia wewnątrz głównej pętli obliczeniowej oraz zmniejsza kumulację błędów zaokrągleń zmiennoprzecinkowych. Metoda punktu środkowego zapewnia rząd zbieżności $O(1/N^2)$, co daje znacznie wyższą dokładność niż metoda prostokątów z punktem lewym lub prawym przy identycznym koszcie obliczeniowym.
+2. Architektura i przepływ sterowania w programie C++
+Program składa się z dwóch głównych części: funkcji sterującej main oraz funkcji obliczeniowej calculate_pi_parallel.
+Pobieranie parametrów wejściowych (main): Program obsługuje dwa tryby wprowadzania danych. Jeśli użytkownik lub skrypt zewnętrzny przekaże parametry przez argumenty wiersza poleceń (argc >= 3), są one konwertowane za pomocą funkcji std::stoull (liczba podziałów) oraz std::stoul (liczba wątków). W przeciwnym razie program pobiera dane interaktywnie ze standardowego wejścia (std::cin). Dodatkowo zabezpieczono przypadki brzegowe (np. wymuszenie minimum 1 wątku oraz ograniczenie liczby wątków, gdyby była większa niż liczba podziałów).
+Dobór typów danych: Liczba podziałów przedziału może wynosić $3\,000\,000\,000$ lub więcej, co przekracza maksymalny zakres standardowego 32-bitowego typu int ($\approx 2{,}14 \cdot 10^9$). Z tego powodu liczniki iteracji i indeksy przedziałów oparto na 64-bitowym typie całkowitym bez znaku unsigned long long, eliminując ryzyko przepełnienia zmiennej (integer overflow). Do obliczeń arytmetycznych użyto typu double podwójnej precyzji.
+Pomiar czasu (std::chrono): Zegar wysokiej rozdzielczości std::chrono::high_resolution_clock mierzy wyłącznie czas wykonywania funkcji calculate_pi_parallel. Operacje wejścia/wyjścia (wypisywanie tekstu na ekran) są wyłączone z pomiaru, dzięki czemu uzyskany wynik odzwierciedla czysty narzut obliczeniowy i synchronizacyjny wielowątkowości.
+3. Podział pracy między wątki (std::thread)
+Zrównoleglenie realizowane jest poprzez statyczną dekompozycję dziedziny (domain decomposition) w funkcji calculate_pi_parallel:
+Równomierne rozłożenie iteracji: Całkowita liczba podprzedziałów num_steps dzielona jest przez liczbę wątków num_threads:
+chunk_size = num_steps / num_threads — bazowa liczba kroków przypadająca na każdy wątek.
+remainder = num_steps % num_threads — reszta z dzielenia, rozdzielana po jednym dodatkowym kroku na pierwsze remainder wątków (t < remainder ? 1 : 0).
+Rozłączne zakresy indeksów: Każdy wątek otrzymuje unikalny, domknięto-otwarty przedział indeksów [current_start, current_end). Gwarantuje to przetworzenie dokładnie $N$ elementów bez nakładania się zakresów oraz minimalizuje nierównowagę obciążenia (load imbalance).
+Tworzenie i synchronizacja wątków: Wektor std::vector<std::thread> threads rezerwuje pamięć z góry (reserve(num_threads)), aby uniknąć realokacji w trakcie tworzenia wątków, a wątki uruchamiane są bezpośrednio w kontenerze za pomocą threads.emplace_back(...). Następnie wątek główny oczekuje na zakończenie pracy wszystkich wątków roboczych metodą th.join(), po czym sumuje wyniki cząstkowe funkcją std::accumulate i mnoży je przez szerokość kroku step.
+4. Wyrażenie lambda oraz unikanie wyścigów danych
+Logika pojedynczego zadania obliczeniowego została zdefiniowana jako wyrażenie lambda przypisane do zmiennej worker:
+C++
+auto worker = [step, &partial_sums](unsigned int thread_id, unsigned long long start, unsigned long long end) {
+    double local_sum = 0.0;
+    for (unsigned long long i = start; i < end; ++i) {
+        double x = (static_cast<double>(i) + 0.5) * step;
+        local_sum += 4.0 / (1.0 + x * x);
+    }
+    partial_sums[thread_id] = local_sum;
+};
+
+Lista przechwytująca ([step, &partial_sums]): Zmienna step jest przechwytywana przez wartość, ponieważ jest stałą odczytywaną przez wszystkie wątki (kopia lokalna jest szybka i bezpieczna). Wektor partial_sums jest przechwytywany przez referencję, aby każdy wątek mógł zapisać swój wynik końcowy bezpośrednio w tablicy wyników bez kopiowania całego kontenera.
+Parametry wywołania: Argumenty thread_id, start oraz end są przekazywane indywidualnie podczas wywołania emplace_back, nadając każdemu wątkowi własny kontekst obliczeniowy.
+Mechanizmy eliminujące błędy wielowątkowości:
+Brak wyścigów danych (Race Conditions): Wątki nie modyfikują wspólnej zmiennej sumującej. Zamiast tego każdy wątek zapisuje wynik wyłącznie pod własnym, unikalnym indeksem partial_sums[thread_id]. Dzięki pełnej separacji obszarów zapisu program nie wymaga stosowania blokad (std::mutex) ani operacji atomowych (std::atomic), które spowalniałyby obliczenia.
+Unikanie zjawiska False Sharing: Wewnątrz pętli for wątek kumuluje wartości w lokalnej zmiennej local_sum (przechowywanej bezpośrednio w rejestrze procesora), a zapis do pamięci współdzielonej (partial_sums[thread_id]) wykonuje tylko raz po zakończeniu pętli. Gdyby wątki zapisywały sumy cząstkowe bezpośrednio do sąsiednich komórek wektora partial_sums w każdej iteracji, rdzenie procesora nieustannie unieważniałyby nawzajem tę samą 64-bajtową linię pamięci podręcznej L1/L2 (False Sharing), drastycznie degradując wydajność programu.
+

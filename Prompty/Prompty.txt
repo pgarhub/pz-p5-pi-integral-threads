@@ -1,0 +1,8 @@
+Prompt 1 (generowanie programu C++):
+
+Napisz program w języku C++, który wylicza przybliżoną wartość liczby PI metodą całkowania numerycznego (metoda prostokątów z punktem środkowym dla całki z 4/(1+x^2) na przedziale [0,1]). Program ma przyjmować od użytkownika liczbę podziałów przedziału oraz liczbę wątków. Zrównoleglenie wykonaj za pomocą biblioteki thread (standard POSIX) oraz wyrażeń lambda. Program ma mierzyć czas samych obliczeń i wypisywać wynik PI oraz czas na ekran terminala. Dodaj komentarze w standardzie Doxygen.
+
+Prompt 2 (opis działania algorytmu):
+
+Opisz szczegółowo, jak działa zastosowany algorytm całkowania numerycznego oraz jak działa wygenerowany kod programu w C++ (podział pracy między wątki, wyrażenie lambda, unikanie wyścigów danych).
+

@@ -1,0 +1,331 @@
+Analiza kodu C++ – obliczanie liczby PI wielowątkowo
+Werdykt: program jest zasadniczo poprawny algorytmicznie i nie zawiera oczywistych wycieków pamięci ani klasycznych błędów race condition. Zastosowano prawidłowy podział pracy pomiędzy wątki, zmienne lokalne w funkcji roboczej oraz synchronizację przez join().
+Kod ma jednak kilka niedociągnięć, które warto poprawić, aby można było uznać go za w pełni odporny na nieprawidłowe dane wejściowe i sytuacje wyjątkowe.
+Poniżej szczegółowa analiza.
+1. Poprawność algorytmiczna
+Poprawnie
+Program wykorzystuje metodę prostokątów z punktem środkowym do numerycznego obliczania całki:
+π=∫0141+x2 dx
+π=∫
+0
+1
+​
+1+x
+2
+4
+​
+dx
+Przedział [0, 1] zostaje podzielony na num_steps równych podprzedziałów.
+W każdym z nich obliczana jest wartość funkcji w środku przedziału:
+xi=(i+12)⋅step
+x
+i
+​
+=(i+
+2
+1
+​
+)⋅step
+Następnie sumowane są wartości:
+S=∑i=0n−141+xi2
+S=
+i=0
+∑
+n−1
+​
+1+x
+i
+2
+​
+4
+​
+Wynik końcowy:
+π≈S⋅step
+π≈S⋅step
+Jest to prawidłowa implementacja metody punktu środkowego.
+Podział pracy pomiędzy wątki również jest prawidłowy.
+Fragment:
+cpp
+unsigned long long chunk_size = num_steps / num_threads;
+unsigned long long remainder = num_steps % num_threads;
+zapewnia równomierne rozdzielenie iteracji.
+Dodatkowo:
+cpp
+unsigned long long current_end =
+    current_start + chunk_size + (t < remainder ? 1 : 0);
+powoduje, że pierwsze wątki otrzymują po jednej dodatkowej iteracji, jeśli występuje reszta z dzielenia.
+Dzięki temu:
+wszystkie iteracje zostają wykonane;
+żadne iteracje się nie powtarzają;
+zakresy nie nakładają się;
+obciążenie wątków jest możliwie równomierne.
+Nie stwierdzam błędu algorytmicznego w samym podziale pracy.
+2. Analiza wielowątkowości i race conditions
+Brak oczywistego wyścigu danych
+Najważniejszy fragment:
+cpp
+auto worker = [step, &partial_sums](
+    unsigned int thread_id,
+    unsigned long long start,
+    unsigned long long end
+) {
+    double local_sum = 0.0;
+
+    for (unsigned long long i = start; i < end; ++i) {
+        double x = (static_cast<double>(i) + 0.5) * step;
+        local_sum += 4.0 / (1.0 + x * x);
+    }
+
+    partial_sums[thread_id] = local_sum;
+};
+Zastosowano tutaj dobre rozwiązanie.
+Dlaczego nie występuje race condition?
+Każdy wątek posiada własną zmienną local_sum.
+Każdy wątek zapisuje wynik do innego elementu tablicy partial_sums.
+Wątki nie modyfikują wspólnych zmiennych podczas wykonywania obliczeń.
+Wątek główny odczytuje wyniki dopiero po zakończeniu wszystkich wątków.
+Istotny jest również fragment:
+cpp
+for (auto& th : threads) {
+    if (th.joinable()) {
+        th.join();
+    }
+}
+join() zapewnia synchronizację między wątkiem roboczym a wątkiem głównym. Po jego zakończeniu można bezpiecznie odczytać wynik zapisany przez dany wątek.
+Czy występuje False Sharing?
+W komentarzu znajduje się informacja:
+cpp
+double local_sum = 0.0; // Zmienna lokalna eliminuje problem False Sharing
+To stwierdzenie wymaga doprecyzowania.
+Zmienna local_sum rzeczywiście ogranicza częste zapisy do pamięci współdzielonej.
+Jednak końcowy zapis:
+cpp
+partial_sums[thread_id] = local_sum;
+może powodować False Sharing.
+Dzieje się tak, ponieważ kilka elementów double może znajdować się w tej samej linii pamięci podręcznej procesora.
+W tym przypadku problem jest raczej niewielki, ponieważ każdy wątek zapisuje do swojej komórki tylko raz.
+Wniosek: nie jest to błąd poprawności programu, ale komentarz dotyczący całkowitego wyeliminowania False Sharing jest zbyt kategoryczny.
+3. Analiza wycieków pamięci
+Brak wycieków pamięci w normalnym przebiegu
+Program korzysta z:
+cpp
+std::vector<double> partial_sums(num_threads, 0.0);
+std::vector<std::thread> threads;
+Oba obiekty zarządzają pamięcią automatycznie.
+Nie występują:
+new;
+delete;
+malloc;
+free;
+ręczne zarządzanie wskaźnikami.
+Pamięć zostanie zwolniona automatycznie po opuszczeniu zakresu funkcji.
+Warto jednak zwrócić uwagę na istotny problem związany z obsługą wyjątków.
+Potencjalny problem: tworzenie wątków
+Fragment:
+cpp
+for (unsigned int t = 0; t < num_threads; ++t) {
+    threads.emplace_back(worker, t, current_start, current_end);
+}
+Może zgłosić wyjątek, np. std::system_error, jeśli system nie będzie w stanie utworzyć kolejnego wątku.
+Jeśli wcześniej utworzone wątki nadal działają, zniszczenie wektora zawierającego aktywne obiekty std::thread spowoduje wywołanie std::terminate().
+Nie jest to klasyczny wyciek pamięci, ale jest to poważny problem odporności programu na błędy.
+Zalecane rozwiązanie: zastosowanie std::jthread z C++20 albo odpowiednie zabezpieczenie tworzenia wątków i ich dołączania w bloku obsługi wyjątków.
+Przykładowo, w C++20 można zastosować:
+cpp
+std::vector<std::jthread> threads;
+std::jthread automatycznie dołącza wątek podczas niszczenia obiektu.
+4. Analiza dołączonych bibliotek
+W kodzie znajduje się siedem bibliotek:
+Biblioteka
+Zastosowanie
+Ocena
+<iostream>
+Wejście i wyjście
+Potrzebna
+<vector>
+Przechowywanie wątków i wyników
+Potrzebna
+<thread>
+Obsługa wielowątkowości
+Potrzebna
+<chrono>
+Pomiar czasu
+Potrzebna
+<iomanip>
+Formatowanie wyniku
+Potrzebna
+<string>
+std::stoull, std::stoul
+Potrzebna
+<numeric>
+std::accumulate
+Potrzebna
+<algorithm>
+Brak wykorzystania
+Zbędna
+
+Występuje drobna nieścisłość: wymieniono osiem bibliotek, a nie siedem.
+Bibliotekę:
+cpp
+#include <algorithm>
+można usunąć, ponieważ kod nie korzysta z żadnej funkcji z tej biblioteki.
+Warto również jawnie dołączyć:
+cpp
+#include <exception>
+Ponieważ program korzysta z std::exception w bloku catch.
+Niektóre implementacje bibliotek mogą udostępniać tę deklarację pośrednio przez inne nagłówki, ale nie należy na tym polegać.
+5. Problemy z walidacją danych wejściowych
+Wymaga poprawy
+To jeden z ważniejszych obszarów do poprawienia.
+Problem 1. Brak sprawdzenia num_steps == 0 przy argumentach konsolowych
+W przypadku wprowadzania danych przez standardowe wejście program sprawdza:
+cpp
+if (!(std::cin >> num_steps) || num_steps == 0)
+Natomiast w przypadku argumentów programu:
+cpp
+num_steps = std::stoull(argv[1]);
+nie ma analogicznego sprawdzenia.
+Jeżeli użytkownik poda:
+bash
+./program 0 4
+to nastąpi problem przy:
+cpp
+const double step = 1.0 / static_cast<double>(num_steps);
+Wynikiem będzie nieskończoność, a dalsze obliczenia nie będą miały sensu.
+Poprawka:
+cpp
+if (num_steps == 0 || num_threads == 0) {
+    std::cerr << "Liczba krokow i watkow musi byc wieksza od zera.\n";
+    return 1;
+}
+Problem 2. Możliwość przepełnienia unsigned int
+Fragment:
+cpp
+num_threads = static_cast<unsigned int>(std::stoul(argv[2]));
+może doprowadzić do utraty wartości podczas konwersji.
+Jeśli użytkownik poda liczbę większą niż maksymalna wartość unsigned int, konwersja może dać nieprawidłowy wynik.
+Warto sprawdzić zakres przed rzutowaniem.
+Problem 3. std::stoull może zaakceptować niepełny argument
+Przykładowo:
+bash
+./program 1000abc 4
+std::stoull może odczytać początkową część liczbową i zignorować pozostałe znaki.
+W celu pełnej walidacji warto wykorzystać dodatkowy parametr pos:
+cpp
+std::size_t pos = 0;
+num_steps = std::stoull(argv[1], &pos);
+
+if (pos != std::string(argv[1]).size()) {
+    throw std::invalid_argument("Nieprawidlowa liczba krokow.");
+}
+Analogicznie należy sprawdzić drugi argument.
+6. Problem z obsługą przypadku num_steps < num_threads
+Kod zawiera:
+cpp
+if (num_steps < num_threads) {
+    num_threads = static_cast<unsigned int>(num_steps);
+}
+To dobre rozwiązanie, ponieważ nie ma sensu tworzyć większej liczby wątków niż liczba iteracji.
+Jednak występuje tutaj potencjalny problem: jeśli num_steps == 0, liczba wątków zostanie ustawiona na zero.
+Następnie:
+cpp
+unsigned long long chunk_size = num_steps / num_threads;
+doprowadzi do dzielenia przez zero.
+W aktualnym programie przypadek ten jest możliwy przy przekazaniu argumentu 0 z linii poleceń.
+Dlatego walidacja num_steps powinna odbywać się na samym początku funkcji calculate_pi_parallel(), a nie wyłącznie w main().
+Przykładowo:
+cpp
+if (num_steps == 0) {
+    throw std::invalid_argument("Liczba krokow musi byc wieksza od zera.");
+}
+7. Pomiar czasu
+Program wykorzystuje:
+cpp
+auto start_time = std::chrono::high_resolution_clock::now();
+oraz:
+cpp
+auto end_time = std::chrono::high_resolution_clock::now();
+Jest to poprawne, ale lepszym wyborem do pomiaru czasu wykonywania programu jest:
+cpp
+std::chrono::steady_clock
+Dlaczego?
+high_resolution_clock nie musi być zegarem monotonicznym.
+steady_clock gwarantuje monotoniczny pomiar czasu.
+Zmiana czasu systemowego nie powinna wpływać na pomiar.
+Zalecana zmiana:
+cpp
+auto start_time = std::chrono::steady_clock::now();
+
+// Obliczenia
+
+auto end_time = std::chrono::steady_clock::now();
+Nie wpływa to na wynik matematyczny, ale poprawia wiarygodność pomiaru wydajności.
+8. Zestawienie wykrytych problemów
+Obszar
+Ocena
+Uwagi
+Algorytm obliczania PI
+Poprawny
+Prawidłowa metoda punktu środkowego
+Podział iteracji
+Poprawny
+Równomierny podział pracy
+Race conditions
+Brak
+Oddzielne elementy tablicy wynikowej
+Synchronizacja
+Poprawna
+Zastosowano join()
+False Sharing
+Możliwy
+Niewielkie ryzyko przy zapisie wyników
+Wycieki pamięci
+Brak
+Automatyczne zarządzanie pamięcią
+Obsługa wyjątków
+Dopoprawy
+Problem przy nieudanym tworzeniu wątku
+Walidacja danych
+Niepełna
+Brak kontroli zera dla argumentów
+Konwersja typów
+Dopoprawy
+Możliwe obcięcie wartości unsigned int
+Biblioteki
+Drobnapoprawka
+Zbędny <algorithm>, warto dodać <exception>
+Pomiar czasu
+Dopoprawy
+Zalecany steady_clock
+
+9. Zalecane poprawki
+W pierwszej kolejności wprowadziłbym następujące zmiany:
+Dodać sprawdzanie num_steps == 0 zarówno w main(), jak i w funkcji obliczającej PI.
+Dodać pełną walidację argumentów przekazywanych z konsoli.
+Zabezpieczyć konwersję liczby wątków do unsigned int.
+Zastosować std::jthread w przypadku kompilowania z C++20.
+Zmienić high_resolution_clock na steady_clock.
+Usunąć <algorithm> i dodać <exception>.
+Kompilacja
+Dla obecnej wersji programu można użyć:
+bash
+g++ -std=c++17 -O2 -pthread main.cpp -o program
+Dla wersji wykorzystującej std::jthread:
+bash
+g++ -std=c++20 -O2 -pthread main.cpp -o program
+10. Ostateczna ocena programu
+Poprawność algorytmiczna
+Bardzo dobra
+Wielowątkowość
+Bardzo dobra
+Zarządzanie pamięcią
+Dobra
+Obsługa błędów
+Wymaga poprawek
+Biblioteki
+Prawie poprawne
+Moja ocena: 8,5/10
+Program ma dobrze zaprojektowaną część obliczeniową i wielowątkową. Nie stwierdzam klasycznych wyścigów danych ani wycieków pamięci w normalnym przebiegu. Najważniejsze niedociągnięcia dotyczą walidacji argumentów oraz bezpieczeństwa tworzenia wątków w przypadku wystąpienia wyjątku.
+Wniosek końcowy: program można uznać za poprawnie napisany pod względem algorytmicznym i podstawowej obsługi wielowątkowości. Nie jest jednak w pełni odporny na błędne dane wejściowe i sytuacje wyjątkowe. Po wprowadzeniu wymienionych poprawek będzie znacznie solidniejszą implementacją nadającą się do przedstawienia jako projekt z programowania zaawansowanego.
+
+
