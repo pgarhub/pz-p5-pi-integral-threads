@@ -1,0 +1,77 @@
+\doxysection{Dokumentacja pliku main.\+cpp}
+\hypertarget{main_8cpp}{}\label{main_8cpp}\index{main.cpp@{main.cpp}}
+
+
+Wielowatkowe obliczanie przyblizonej wartosci liczby PI metoda calkowania numerycznego (regula punktu srodkowego).  
+
+
+{\ttfamily \+\#include $<$algorithm$>$}\newline
+{\ttfamily \+\#include $<$chrono$>$}\newline
+{\ttfamily \+\#include $<$cstdint$>$}\newline
+{\ttfamily \+\#include $<$iomanip$>$}\newline
+{\ttfamily \+\#include $<$iostream$>$}\newline
+{\ttfamily \+\#include $<$stdexcept$>$}\newline
+{\ttfamily \+\#include $<$string$>$}\newline
+{\ttfamily \+\#include $<$thread$>$}\newline
+{\ttfamily \+\#include $<$vector$>$}\newline
+\doxysubsubsection*{Funkcje}
+\begin{DoxyCompactItemize}
+\item 
+double \doxymbox{\hyperlink{main_8cpp_a9a757a83ad4577952c955714a817d811}{calculate\+\_\+pi}} (uint64\+\_\+t num\+\_\+intervals, unsigned int requested\+\_\+threads)
+\begin{DoxyCompactList}\small\item\em Oblicza przyblizenie liczby PI z calki oznaczonej 4 / (1 + x\texorpdfstring{$^\wedge$}{\string^}2) na \+[0, 1]. \end{DoxyCompactList}\item 
+int \doxymbox{\hyperlink{main_8cpp_a0ddf1224851353fc92bfbff6f499fa97}{main}} (int argc, char \texorpdfstring{$\ast$}{*}argv\+[$\,$]\+)
+\begin{DoxyCompactList}\small\item\em Funkcja glowna programu. \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Opis szczegółowy}
+Wielowatkowe obliczanie przyblizonej wartosci liczby PI metoda calkowania numerycznego (regula punktu srodkowego). 
+
+Wykorzystuje biblioteke std::\+thread (model POSIX z flaga -\/pthread) oraz wyrazenia lambda w standardzie C++17. 
+
+\label{main_8cpp_doc-func-members}
+\Hypertarget{main_8cpp_doc-func-members}
+\doxysubsection{Dokumentacja funkcji}
+\Hypertarget{main_8cpp_a9a757a83ad4577952c955714a817d811}\index{main.cpp@{main.cpp}!calculate\_pi@{calculate\_pi}}
+\index{calculate\_pi@{calculate\_pi}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{calculate\_pi()}{calculate\_pi()}}
+{\footnotesize\ttfamily \label{main_8cpp_a9a757a83ad4577952c955714a817d811} 
+double calculate\+\_\+pi (\begin{DoxyParamCaption}\item[{uint64\+\_\+t}]{num\+\_\+intervals}{, }\item[{unsigned int}]{requested\+\_\+threads}{}\end{DoxyParamCaption})}
+
+
+
+Oblicza przyblizenie liczby PI z calki oznaczonej 4 / (1 + x\texorpdfstring{$^\wedge$}{\string^}2) na \+[0, 1]. 
+
+Dzieli zakres \+[0, num\+\_\+intervals) mozliwie rowno pomiedzy watki. Kazdy watek sumuje swoj przedzial w lokalnej zmiennej (bez mutexow w petli), a nastepnie zapisuje wynik do dedykowanego indeksu w wektorze partial\+\_\+sums.
+
+
+\begin{DoxyParams}{Parametry}
+{\em num\+\_\+intervals} & Liczba podprzedzialow calkowania (N). \\
+\hline
+{\em requested\+\_\+threads} & Zadana liczba watkow (T). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Zwraca}
+Przyblizona wartosc liczby PI. 
+\end{DoxyReturn}
+\Hypertarget{main_8cpp_a0ddf1224851353fc92bfbff6f499fa97}\index{main.cpp@{main.cpp}!main@{main}}
+\index{main@{main}!main.cpp@{main.cpp}}
+\doxysubsubsection{\texorpdfstring{main()}{main()}}
+{\footnotesize\ttfamily \label{main_8cpp_a0ddf1224851353fc92bfbff6f499fa97} 
+int main (\begin{DoxyParamCaption}\item[{int}]{argc}{, }\item[{char \texorpdfstring{$\ast$}{*}}]{argv}{\+[$\,$]}\end{DoxyParamCaption})}
+
+
+
+Funkcja glowna programu. 
+
+Przyjmuje parametry z wiersza polecen: ./\+pi\+\_\+calc $<$\+N$>$ $<$watki$>$ albo pyta o nie uzytkownika, jesli nie podano argumentow.
+
+
+\begin{DoxyParams}{Parametry}
+{\em argc} & Liczba argumentow wywolania. \\
+\hline
+{\em argv} & Tablica argumentow wywolania. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Zwraca}
+Kod zakonczenia programu (0 = sukces, 1 = blad). 
+\end{DoxyReturn}

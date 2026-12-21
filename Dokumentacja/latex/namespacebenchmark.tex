@@ -1,0 +1,75 @@
+\doxysection{Dokumentacja przestrzeni nazw benchmark}
+\hypertarget{namespacebenchmark}{}\label{namespacebenchmark}\index{benchmark@{benchmark}}
+\doxysubsubsection*{Funkcje}
+\begin{DoxyCompactItemize}
+\item 
+tuple\+[float, float] \doxymbox{\hyperlink{namespacebenchmark_adf35530b7cbd097c63ccd7b06ea6662c}{run\+\_\+benchmark}} (int n\+\_\+val, int threads)
+\item 
+None \doxymbox{\hyperlink{namespacebenchmark_a7ef7e0ba4dbb24a9678021d2cf41cfc6}{main}} ()
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Zmienne}
+\begin{DoxyCompactItemize}
+\item 
+\doxymbox{\hyperlink{namespacebenchmark_a9f8684bd9013f2e216192ef7935dc0a6}{EXECUTABLE}} = os.\+path.\+join("{}."{}, "{}pi\+\_\+calc.\+exe"{} if os.\+name == "{}nt"{} else "{}pi\+\_\+calc"{})
+\item 
+list \doxymbox{\hyperlink{namespacebenchmark_a4c52d7fe75b2a57e72e6274e34dec18f}{N\+\_\+\+VALUES}} = \+[100\+\_\+000\+\_\+000, 1\+\_\+000\+\_\+000\+\_\+000, 3\+\_\+000\+\_\+000\+\_\+000]
+\item 
+\doxymbox{\hyperlink{namespacebenchmark_af898f48bc84829550319a66021ebfb1d}{THREAD\+\_\+\+COUNTS}} = list(range(1, 51))
+\item 
+str \doxymbox{\hyperlink{namespacebenchmark_ae29c50d056bb8089a976d41ab968d855}{CSV\+\_\+\+FILE}} = "{}wyniki.\+csv"{}
+\item 
+str \doxymbox{\hyperlink{namespacebenchmark_a81462d14f183599552354e9c23c63c7e}{PLOT\+\_\+\+FILE}} = "{}wykres\+\_\+czas\+\_\+watki.\+png"{}
+\end{DoxyCompactItemize}
+
+
+\label{namespacebenchmark_doc-func-members}
+\Hypertarget{namespacebenchmark_doc-func-members}
+\doxysubsection{Dokumentacja funkcji}
+\Hypertarget{namespacebenchmark_a7ef7e0ba4dbb24a9678021d2cf41cfc6}\index{benchmark@{benchmark}!main@{main}}
+\index{main@{main}!benchmark@{benchmark}}
+\doxysubsubsection{\texorpdfstring{main()}{main()}}
+{\footnotesize\ttfamily \label{namespacebenchmark_a7ef7e0ba4dbb24a9678021d2cf41cfc6} 
+ None main (\begin{DoxyParamCaption}{}{}\end{DoxyParamCaption})}
+
+\Hypertarget{namespacebenchmark_adf35530b7cbd097c63ccd7b06ea6662c}\index{benchmark@{benchmark}!run\_benchmark@{run\_benchmark}}
+\index{run\_benchmark@{run\_benchmark}!benchmark@{benchmark}}
+\doxysubsubsection{\texorpdfstring{run\_benchmark()}{run\_benchmark()}}
+{\footnotesize\ttfamily \label{namespacebenchmark_adf35530b7cbd097c63ccd7b06ea6662c} 
+ tuple\+[float, float]\+ run\+\_\+benchmark (\begin{DoxyParamCaption}\item[{int}]{n\+\_\+val}{, }\item[{int}]{threads}{}\end{DoxyParamCaption})}
+
+\begin{DoxyVerb}Uruchamia program C++ i zwraca krotke (czas_w_sekundach, wynik_pi).\end{DoxyVerb}
+ 
+
+\label{namespacebenchmark_doc-var-members}
+\Hypertarget{namespacebenchmark_doc-var-members}
+\doxysubsection{Dokumentacja zmiennych}
+\Hypertarget{namespacebenchmark_ae29c50d056bb8089a976d41ab968d855}\index{benchmark@{benchmark}!CSV\_FILE@{CSV\_FILE}}
+\index{CSV\_FILE@{CSV\_FILE}!benchmark@{benchmark}}
+\doxysubsubsection{\texorpdfstring{CSV\_FILE}{CSV\_FILE}}
+{\footnotesize\ttfamily \label{namespacebenchmark_ae29c50d056bb8089a976d41ab968d855} 
+str benchmark.\+CSV\+\_\+\+FILE = "{}wyniki.\+csv"{}}
+
+\Hypertarget{namespacebenchmark_a9f8684bd9013f2e216192ef7935dc0a6}\index{benchmark@{benchmark}!EXECUTABLE@{EXECUTABLE}}
+\index{EXECUTABLE@{EXECUTABLE}!benchmark@{benchmark}}
+\doxysubsubsection{\texorpdfstring{EXECUTABLE}{EXECUTABLE}}
+{\footnotesize\ttfamily \label{namespacebenchmark_a9f8684bd9013f2e216192ef7935dc0a6} 
+benchmark.\+EXECUTABLE = os.\+path.\+join("{}."{}, "{}pi\+\_\+calc.\+exe"{} if os.\+name == "{}nt"{} else "{}pi\+\_\+calc"{})}
+
+\Hypertarget{namespacebenchmark_a4c52d7fe75b2a57e72e6274e34dec18f}\index{benchmark@{benchmark}!N\_VALUES@{N\_VALUES}}
+\index{N\_VALUES@{N\_VALUES}!benchmark@{benchmark}}
+\doxysubsubsection{\texorpdfstring{N\_VALUES}{N\_VALUES}}
+{\footnotesize\ttfamily \label{namespacebenchmark_a4c52d7fe75b2a57e72e6274e34dec18f} 
+list benchmark.\+N\+\_\+\+VALUES = \+[100\+\_\+000\+\_\+000, 1\+\_\+000\+\_\+000\+\_\+000, 3\+\_\+000\+\_\+000\+\_\+000]}
+
+\Hypertarget{namespacebenchmark_a81462d14f183599552354e9c23c63c7e}\index{benchmark@{benchmark}!PLOT\_FILE@{PLOT\_FILE}}
+\index{PLOT\_FILE@{PLOT\_FILE}!benchmark@{benchmark}}
+\doxysubsubsection{\texorpdfstring{PLOT\_FILE}{PLOT\_FILE}}
+{\footnotesize\ttfamily \label{namespacebenchmark_a81462d14f183599552354e9c23c63c7e} 
+str benchmark.\+PLOT\+\_\+\+FILE = "{}wykres\+\_\+czas\+\_\+watki.\+png"{}}
+
+\Hypertarget{namespacebenchmark_af898f48bc84829550319a66021ebfb1d}\index{benchmark@{benchmark}!THREAD\_COUNTS@{THREAD\_COUNTS}}
+\index{THREAD\_COUNTS@{THREAD\_COUNTS}!benchmark@{benchmark}}
+\doxysubsubsection{\texorpdfstring{THREAD\_COUNTS}{THREAD\_COUNTS}}
+{\footnotesize\ttfamily \label{namespacebenchmark_af898f48bc84829550319a66021ebfb1d} 
+benchmark.\+THREAD\+\_\+\+COUNTS = list(range(1, 51))}
+
